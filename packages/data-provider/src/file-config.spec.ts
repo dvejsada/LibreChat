@@ -299,6 +299,39 @@ describe('inferMimeType', () => {
     expect(baseFileConfig.checkType(normalized, optedIn)).toBe(true);
   });
 
+  describe.each([
+    [
+      'datova-zprava.zfo',
+      'application/vnd.software602.filler.form-xml-zip',
+      '^application/vnd\\.software602\\.filler\\.form-xml-zip$',
+    ],
+    [
+      'rozhodnutie.asice',
+      'application/vnd.etsi.asic-e+zip',
+      '^application/vnd\\.etsi\\.asic-e\\+zip$',
+    ],
+    ['podanie.asics', 'application/vnd.etsi.asic-s+zip', '^application/vnd\\.etsi\\.asic-s\\+zip$'],
+  ])('signed container %s', (fileName, expected, optInPattern) => {
+    it.each(['', 'application/octet-stream', 'APPLICATION/OCTET-STREAM; charset=binary'])(
+      'infers its MIME type when the browser reports "%s"',
+      (browserType) => {
+        expect(inferMimeType(fileName, browserType)).toBe(expected);
+        expect(inferMimeType(fileName.toUpperCase(), browserType)).toBe(expected);
+      },
+    );
+
+    it('passes its MIME type through when the browser reports it', () => {
+      expect(inferMimeType(fileName, expected)).toBe(expected);
+    });
+
+    it('is rejected by default and accepted once an operator allows the type', () => {
+      const normalized = inferMimeType(fileName, '');
+      const optedIn = convertStringsToRegex([optInPattern]);
+      expect(baseFileConfig.checkType(normalized)).toBe(false);
+      expect(baseFileConfig.checkType(normalized, optedIn)).toBe(true);
+    });
+  });
+
   it('infers Office MIME types from extension when the browser reports none', () => {
     expect(inferMimeType('legacy.doc', '')).toBe('application/msword');
     expect(inferMimeType('report.docx', '')).toBe(
@@ -476,6 +509,14 @@ describe('supportedMimeTypes', () => {
   it('application/vnd.ms-outlook (.msg) is not in the default supportedMimeTypes', () => {
     expect(checkSupported('application/vnd.ms-outlook')).toBe(false);
   });
+
+  it.each([
+    'application/vnd.software602.filler.form-xml-zip',
+    'application/vnd.etsi.asic-e+zip',
+    'application/vnd.etsi.asic-s+zip',
+  ])('%s (.zfo/.asice/.asics) is not in the default supportedMimeTypes', (mimeType) => {
+    expect(checkSupported(mimeType)).toBe(false);
+  });
 });
 
 describe('documentParserMimeTypes', () => {
@@ -507,6 +548,10 @@ describe('documentParserMimeTypes', () => {
     'image/png',
     // .msg has no built-in extractor, so it is not routed to the document parser
     'application/vnd.ms-outlook',
+    // signed containers have no built-in extractor either
+    'application/vnd.software602.filler.form-xml-zip',
+    'application/vnd.etsi.asic-e+zip',
+    'application/vnd.etsi.asic-s+zip',
   ])('does not match OCR-only or unsupported type: %s', (mimeType) => {
     expect(check(mimeType)).toBe(false);
   });
@@ -1862,6 +1907,20 @@ describe('getConfiguredMimeAccept', () => {
     expect(accept).toEqual(new Set(['.msg', 'application/vnd.ms-outlook']));
   });
 
+  it.each([
+    [
+      '^application/vnd\\.software602\\.filler\\.form-xml-zip$',
+      '.zfo',
+      'application/vnd.software602.filler.form-xml-zip',
+    ],
+    ['^application/vnd\\.etsi\\.asic-e\\+zip$', '.asice', 'application/vnd.etsi.asic-e+zip'],
+    ['^application/vnd\\.etsi\\.asic-s\\+zip$', '.asics', 'application/vnd.etsi.asic-s+zip'],
+  ])('translates an opted-in %s allowlist to %s and its MIME', (pattern, extension, mimeType) => {
+    const accept = toSet(getConfiguredMimeAccept(convertStringsToRegex([pattern]), IMAGE_DOC));
+
+    expect(accept).toEqual(new Set([extension, mimeType]));
+  });
+
   it('emits image/* for an image-only allowlist', () => {
     const accept = toSet(getConfiguredMimeAccept([/^image\/(jpeg|png)$/], IMAGE_DOC));
     expect(accept.has('image/*')).toBe(true);
@@ -2453,6 +2512,9 @@ describe('getDocumentFileExtension', () => {
     ['application/vnd.openxmlformats-officedocument.presentationml.presentation', '.pptx'],
     ['application/vnd.openxmlformats-officedocument.presentationml.template', '.potx'],
     ['application/vnd.ms-outlook', '.msg'],
+    ['application/vnd.software602.filler.form-xml-zip', '.zfo'],
+    ['application/vnd.etsi.asic-e+zip', '.asice'],
+    ['application/vnd.etsi.asic-s+zip', '.asics'],
     ['application/unknown', undefined],
     [undefined, undefined],
   ])('resolves %s', (mimeType, expected) => {

@@ -529,6 +529,81 @@ describe('Multer Configuration', () => {
       },
     );
 
+    it.each([
+      ['datova-zprava.zfo', '', 'application/vnd.software602.filler.form-xml-zip'],
+      [
+        'datova-zprava.zfo',
+        'application/octet-stream',
+        'application/vnd.software602.filler.form-xml-zip',
+      ],
+      ['rozhodnutie.asice', '', 'application/vnd.etsi.asic-e+zip'],
+      ['rozhodnutie.asice', 'application/octet-stream', 'application/vnd.etsi.asic-e+zip'],
+      ['podanie.asics', '', 'application/vnd.etsi.asic-s+zip'],
+      ['podanie.asics', 'application/octet-stream', 'application/vnd.etsi.asic-s+zip'],
+    ])(
+      'should normalize %s (%s) to %s and reject with 415 by default',
+      (originalname, mimetype, expected) => {
+        const { mergeFileConfig } = require('librechat-data-provider');
+        const fileFilter = createFileFilter(mergeFileConfig());
+        const uploadedFile = {
+          ...mockFile,
+          originalname,
+          mimetype,
+        };
+
+        const cb = jest.fn();
+        fileFilter(mockReq, uploadedFile, cb);
+
+        expect(cb).toHaveBeenCalledTimes(1);
+        const [error, result] = cb.mock.calls[0];
+        expect(result).toBe(false);
+        expect(error).toBeInstanceOf(Error);
+        expect(error.statusCode).toBe(415);
+        expect(uploadedFile.mimetype).toBe(expected);
+      },
+    );
+
+    it.each([
+      ['datova-zprava.zfo', '', 'application/vnd.software602.filler.form-xml-zip'],
+      [
+        'datova-zprava.zfo',
+        'application/octet-stream',
+        'application/vnd.software602.filler.form-xml-zip',
+      ],
+      ['rozhodnutie.asice', '', 'application/vnd.etsi.asic-e+zip'],
+      ['rozhodnutie.asice', 'application/octet-stream', 'application/vnd.etsi.asic-e+zip'],
+      ['podanie.asics', '', 'application/vnd.etsi.asic-s+zip'],
+      ['podanie.asics', 'application/octet-stream', 'application/vnd.etsi.asic-s+zip'],
+    ])(
+      'should normalize %s (%s) to %s and accept when opted in',
+      (originalname, mimetype, expected) => {
+        const { mergeFileConfig } = require('librechat-data-provider');
+        const fileFilter = createFileFilter(
+          mergeFileConfig({
+            endpoints: {
+              default: {
+                supportedMimeTypes: [
+                  '^application/vnd\\.software602\\.filler\\.form-xml-zip$',
+                  '^application/vnd\\.etsi\\.asic-[es]\\+zip$',
+                ],
+              },
+            },
+          }),
+        );
+        const uploadedFile = {
+          ...mockFile,
+          originalname,
+          mimetype,
+        };
+
+        const cb = jest.fn();
+        fileFilter(mockReq, uploadedFile, cb);
+
+        expect(cb).toHaveBeenCalledWith(null, true);
+        expect(uploadedFile.mimetype).toBe(expected);
+      },
+    );
+
     it('should reject an unsupported type with a 415 the client can surface', () => {
       const { mergeFileConfig } = require('librechat-data-provider');
       const fileFilter = createFileFilter(mergeFileConfig());

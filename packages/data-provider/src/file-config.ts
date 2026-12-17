@@ -387,6 +387,8 @@ export const supportedMimeTypes = [
   /^message\/rfc822$/,
   /* .msg (application/vnd.ms-outlook) is deliberately absent: it is an OLE2 binary with no
    * built-in extractor, so it is inferable but only accepted where an operator opts in. */
+  /* .zfo (Czech ISDS data-box message) and .asice/.asics (ETSI ASiC signature containers) are
+   * deliberately absent for the same reason: signed binary envelopes with no built-in extractor. */
 ];
 
 export const codeInterpreterMimeTypes = [
@@ -452,6 +454,9 @@ export const codeTypeMapping: { [key: string]: string } = {
   elm: 'text/plain', // .elm - Elm source
   eml: 'message/rfc822', // .eml - Email message (RFC 822)
   msg: 'application/vnd.ms-outlook', // .msg - Outlook email message
+  zfo: 'application/vnd.software602.filler.form-xml-zip', // .zfo - Czech ISDS data-box message
+  asice: 'application/vnd.etsi.asic-e+zip', // .asice - ETSI ASiC-E signature container
+  asics: 'application/vnd.etsi.asic-s+zip', // .asics - ETSI ASiC-S signature container
   erl: 'text/plain', // .erl - Erlang source
   hrl: 'text/plain', // .hrl - Erlang header
   ex: 'text/plain', // .ex - Elixir source
@@ -1052,6 +1057,9 @@ export const documentMimeExtensions: ReadonlyArray<readonly [string, readonly st
   ['text/calendar', ['.ics']],
   ['message/rfc822', ['.eml']],
   ['application/vnd.ms-outlook', ['.msg']],
+  ['application/vnd.software602.filler.form-xml-zip', ['.zfo']],
+  ['application/vnd.etsi.asic-e+zip', ['.asice']],
+  ['application/vnd.etsi.asic-s+zip', ['.asics']],
 ];
 
 /** Preferred extension for a known document MIME type, including its leading dot. */

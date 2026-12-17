@@ -731,11 +731,21 @@ describe('isNativelyReadableText', () => {
       'application/pdf',
       'image/png',
       'application/vnd.ms-outlook',
+      'application/vnd.software602.filler.form-xml-zip',
+      'application/vnd.etsi.asic-e+zip',
+      'application/vnd.etsi.asic-s+zip',
     ]) {
       expect(isNativelyReadableText(mimeType)).toBe(false);
     }
-    expect(hasTextExtractionPath('application/vnd.ms-outlook')).toBe(false);
-    expect(resolveDefaultLLMDeliveryPath('application/vnd.ms-outlook')).toBe('none');
+    for (const mimeType of [
+      'application/vnd.ms-outlook',
+      'application/vnd.software602.filler.form-xml-zip',
+      'application/vnd.etsi.asic-e+zip',
+      'application/vnd.etsi.asic-s+zip',
+    ]) {
+      expect(hasTextExtractionPath(mimeType)).toBe(false);
+      expect(resolveDefaultLLMDeliveryPath(mimeType)).toBe('none');
+    }
   });
 
   it('ignores parameters and case, as browsers send both', () => {
